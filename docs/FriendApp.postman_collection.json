@@ -1,0 +1,689 @@
+{
+  "info": {
+    "name": "FriendApp API",
+    "description": "Friendship & Social Connection API — password, WhatsApp OTP, Google, Facebook auth plus social features.\n\n**Seeded test users**\n- alice@example.com / User@12345 / 9000000001\n- rahul@example.com / User@12345 / 9000000002\n- priya@example.com / User@12345 / 9000000003\n\n**Admin**\n- admin@friendapp.com / Admin@12345\n\nIn development, WhatsApp OTP is returned in the response body (`data.otp`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "otherUserId", "value": "" },
+    { "key": "interestId", "value": "" },
+    { "key": "conversationId", "value": "" },
+    { "key": "packageId", "value": "" },
+    { "key": "callId", "value": "" },
+    { "key": "whatsappOtp", "value": "" },
+    { "key": "googleIdToken", "value": "PASTE_GOOGLE_ID_TOKEN_HERE" },
+    { "key": "facebookAccessToken", "value": "PASTE_FACEBOOK_ACCESS_TOKEN_HERE" }
+  ],
+  "item": [
+    {
+      "name": "01 Auth - Password",
+      "item": [
+        {
+          "name": "Register (email + mobile)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+                  "  pm.collectionVariables.set('userId', res.data.user._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Neha Kapoor\",\n  \"email\": \"neha@example.com\",\n  \"mobile\": \"9111222333\",\n  \"password\": \"User@12345\",\n  \"deviceId\": \"postman-device-1\",\n  \"deviceType\": \"android\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login (Alice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+                  "  pm.collectionVariables.set('userId', res.data.user._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"User@12345\",\n  \"deviceId\": \"postman-device-1\",\n  \"deviceType\": \"android\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login (Rahul - mobile)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobile\": \"9000000002\",\n  \"password\": \"User@12345\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/refresh-token"
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@example.com\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/forgot-password"
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@example.com\",\n  \"otp\": \"123456\",\n  \"newPassword\": \"User@12345\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/reset-password"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Auth - WhatsApp OTP",
+      "item": [
+        {
+          "name": "WhatsApp Register - Send OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.otp) pm.collectionVariables.set('whatsappOtp', res.data.otp);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobile\": \"9876543210\",\n  \"purpose\": \"register\",\n  \"fullName\": \"WhatsApp Tester\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/whatsapp/send-otp",
+            "description": "In development, copy `data.otp` from the response (also auto-saved to {{whatsappOtp}})."
+          }
+        },
+        {
+          "name": "WhatsApp Register - Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+                  "  pm.collectionVariables.set('userId', res.data.user._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobile\": \"9876543210\",\n  \"otp\": \"{{whatsappOtp}}\",\n  \"purpose\": \"register\",\n  \"fullName\": \"WhatsApp Tester\",\n  \"deviceId\": \"wa-device-1\",\n  \"deviceType\": \"android\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/whatsapp/verify-otp"
+          }
+        },
+        {
+          "name": "WhatsApp Login - Send OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.otp) pm.collectionVariables.set('whatsappOtp', res.data.otp);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobile\": \"9876543210\",\n  \"purpose\": \"login\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/whatsapp/send-otp"
+          }
+        },
+        {
+          "name": "WhatsApp Login - Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mobile\": \"9876543210\",\n  \"otp\": \"{{whatsappOtp}}\",\n  \"purpose\": \"login\",\n  \"deviceId\": \"wa-device-1\",\n  \"deviceType\": \"android\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/whatsapp/verify-otp"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Auth - Social (Google / Facebook)",
+      "item": [
+        {
+          "name": "Google Login / Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+                  "  if (res.data.user) pm.collectionVariables.set('userId', res.data.user._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"{{googleIdToken}}\",\n  \"fullName\": \"Google User\",\n  \"deviceId\": \"google-device-1\",\n  \"deviceType\": \"android\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/social/google",
+            "description": "Same endpoint registers a new user or logs in an existing one. Paste a real Google ID token into collection variable googleIdToken."
+          }
+        },
+        {
+          "name": "Facebook Login / Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+                  "  if (res.data.user) pm.collectionVariables.set('userId', res.data.user._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accessToken\": \"{{facebookAccessToken}}\",\n  \"fullName\": \"Facebook User\",\n  \"deviceId\": \"fb-device-1\",\n  \"deviceType\": \"android\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/social/facebook",
+            "description": "Same endpoint registers or logs in. Paste a Facebook user access token into facebookAccessToken."
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Users & Profile",
+      "item": [
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aboutMe\": \"Love travel, music and meeting new friends\",\n  \"gender\": \"female\",\n  \"dateOfBirth\": \"1998-05-12\",\n  \"interests\": [\"music\", \"travel\", \"cooking\"],\n  \"hobbies\": [\"yoga\", \"photography\"],\n  \"occupation\": \"Designer\",\n  \"languages\": [\"English\", \"Hindi\"],\n  \"location\": { \"city\": \"Mumbai\", \"state\": \"MH\", \"country\": \"India\" },\n  \"relationshipPreferences\": {\n    \"lookingFor\": \"friendship\",\n    \"ageMin\": 22,\n    \"ageMax\": 35,\n    \"genders\": [\"male\", \"female\"]\n  },\n  \"privacy\": {\n    \"showAge\": true,\n    \"showLocation\": true,\n    \"showOnlineStatus\": true,\n    \"profileVisibility\": \"public\",\n    \"allowDiscover\": true\n  }\n}"
+            },
+            "url": "{{baseUrl}}/users/profile"
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/users/profile"
+          }
+        },
+        {
+          "name": "Discover Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/users/discover?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Search Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/users/search?q=rahul"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Interests & Friends",
+      "item": [
+        {
+          "name": "Send Interest",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toUserId\": \"{{otherUserId}}\",\n  \"message\": \"Hi, would love to connect!\"\n}"
+            },
+            "url": "{{baseUrl}}/interests/send"
+          }
+        },
+        {
+          "name": "Received Interests",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/interests/received"
+          }
+        },
+        {
+          "name": "Sent Interests",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/interests/sent"
+          }
+        },
+        {
+          "name": "Accept Interest",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/interests/accept/{{interestId}}"
+          }
+        },
+        {
+          "name": "List Friends",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/friends"
+          }
+        },
+        {
+          "name": "Friend Suggestions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/friends/suggestions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Chat",
+      "item": [
+        {
+          "name": "Create Conversation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.conversation?._id) pm.collectionVariables.set('conversationId', res.data.conversation._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{otherUserId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/chat/create"
+          }
+        },
+        {
+          "name": "Send Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conversationId\": \"{{conversationId}}\",\n  \"content\": \"Hey! How are you?\",\n  \"type\": \"text\"\n}"
+            },
+            "url": "{{baseUrl}}/chat/send"
+          }
+        },
+        {
+          "name": "Get Conversations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/chat/conversations"
+          }
+        },
+        {
+          "name": "Get Messages",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/chat/messages/{{conversationId}}?page=1&limit=50"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Calls (Agora)",
+      "item": [
+        {
+          "name": "Initiate Audio Call",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receiverId\": \"{{otherUserId}}\",\n  \"callType\": \"AUDIO\"\n}"
+            },
+            "url": "{{baseUrl}}/agora/call/initiate"
+          }
+        },
+        {
+          "name": "Initiate Video Call",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receiverId\": \"{{otherUserId}}\",\n  \"callType\": \"VIDEO\"\n}"
+            },
+            "url": "{{baseUrl}}/agora/call/initiate"
+          }
+        },
+        {
+          "name": "Call History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/agora/call/history"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Packages & Wallet",
+      "item": [
+        {
+          "name": "List Packages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const pkgs = res.data?.packages || [];",
+                  "const paid = pkgs.find(p => p.price > 0) || pkgs[0];",
+                  "if (paid) pm.collectionVariables.set('packageId', paid._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/packages"
+          }
+        },
+        {
+          "name": "Purchase Free / Assigned Package",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"packageId\": \"{{packageId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/subscriptions/purchase",
+            "description": "Works without Razorpay when package price is 0 (Free)."
+          }
+        },
+        {
+          "name": "My Subscription",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/subscriptions/my-subscription"
+          }
+        },
+        {
+          "name": "Wallet Balance",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/wallet/balance"
+          }
+        },
+        {
+          "name": "Wallet Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/wallet/transactions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Admin",
+      "item": [
+        {
+          "name": "Admin Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.accessToken) pm.collectionVariables.set('adminToken', res.data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@friendapp.com\",\n  \"password\": \"Admin@12345\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/login"
+          }
+        },
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/dashboard"
+          }
+        },
+        {
+          "name": "List Users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const users = res.data?.users || [];",
+                  "if (users[0]) pm.collectionVariables.set('userId', users[0]._id);",
+                  "if (users[1]) pm.collectionVariables.set('otherUserId', users[1]._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/users?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get User Permissions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/users/{{userId}}/permissions"
+          }
+        },
+        {
+          "name": "Update User Permissions (override)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissionOverrideEnabled\": true,\n  \"chatEnabled\": true,\n  \"audioCallEnabled\": true,\n  \"videoCallEnabled\": false,\n  \"interestEnabled\": true,\n  \"customAudioDurationLimit\": 30,\n  \"customVideoDurationLimit\": 0,\n  \"customDailyCallLimit\": 10,\n  \"customMonthlyCallLimit\": 50,\n  \"adminRemarks\": \"Audio only for this user\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/users/{{userId}}/permissions"
+          }
+        },
+        {
+          "name": "Wallet Credit",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"amount\": 100,\n  \"description\": \"Promo credit from Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/wallet/credit"
+          }
+        }
+      ]
+    }
+  ]
+}
