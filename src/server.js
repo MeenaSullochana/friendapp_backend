@@ -11,7 +11,7 @@ const start = async () => {
   const server = http.createServer(app);
   const io = new Server(server, {
     cors: {
-      origin: config.nodeEnv === 'production' ? [config.clientUrl] : '*',
+      origin: config.allowedOrigins,
       methods: ['GET', 'POST'],
     },
   });
