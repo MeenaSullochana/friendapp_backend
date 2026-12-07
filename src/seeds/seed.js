@@ -214,6 +214,11 @@ const seed = async () => {
         dateOfBirth: new Date('1999-01-15'),
         profileCompleted: true,
         privacy: { allowDiscover: true, profileVisibility: 'public' },
+        location: {
+          city: 'Mumbai',
+          country: 'India',
+          coordinates: { type: 'Point', coordinates: [72.8777, 19.076] },
+        },
       });
       await Wallet.create({ user: user._id, balance: 100 });
       await UserPermission.create({ user: user._id });

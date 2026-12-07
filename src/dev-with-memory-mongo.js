@@ -153,6 +153,11 @@ const runSeed = async () => {
       age: 25,
       dateOfBirth: new Date('1999-01-15'),
       profileCompleted: true,
+      location: {
+        city: 'Mumbai',
+        country: 'India',
+        coordinates: { type: 'Point', coordinates: [72.8777, 19.076] },
+      },
     });
     await Wallet.create({ user: user._id, balance: 100 });
     await UserPermission.create({ user: user._id });
@@ -163,7 +168,7 @@ const runSeed = async () => {
 const start = async () => {
   console.log('Starting MongoMemoryServer (system MongoDB not required)...');
   const mongod = await MongoMemoryServer.create({
-    instance: { dbName: 'friendapp' },
+    instance: { dbName: 'friendapp', launchTimeout: 120000 },
     binary: { version: '6.0.19' },
   });
   const uri = mongod.getUri();

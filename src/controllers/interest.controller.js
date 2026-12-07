@@ -42,11 +42,14 @@ const sendInterest = asyncHandler(async (req, res) => {
       initiatedBy: toUser,
       interest: reverse._id,
     });
-    await Conversation.findOneAndUpdate(
-      { participants: { $all: [req.user._id, toUser], $size: 2 } },
-      { participants: [req.user._id, toUser] },
-      { upsert: true, new: true }
-    );
+    let conversation = await Conversation.findOne({
+      participants: { $all: [req.user._id, toUser], $size: 2 },
+    });
+    if (!conversation) {
+      conversation = await Conversation.create({
+        participants: [req.user._id, toUser],
+      });
+    }
     return success(res, { interest: reverse, autoAccepted: true }, 'Mutual interest accepted');
   }
 
@@ -99,11 +102,14 @@ const acceptInterest = asyncHandler(async (req, res) => {
     interest: interest._id,
   });
 
-  await Conversation.findOneAndUpdate(
-    { participants: { $all: [interest.fromUser, interest.toUser], $size: 2 } },
-    { participants: [interest.fromUser, interest.toUser] },
-    { upsert: true, new: true }
-  );
+  let conversation = await Conversation.findOne({
+    participants: { $all: [interest.fromUser, interest.toUser], $size: 2 },
+  });
+  if (!conversation) {
+    conversation = await Conversation.create({
+      participants: [interest.fromUser, interest.toUser],
+    });
+  }
 
   await createNotification({
     userId: interest.fromUser,

@@ -13,7 +13,14 @@ const updateProfile = Joi.object({
     city: Joi.string().allow(''),
     state: Joi.string().allow(''),
     country: Joi.string().allow(''),
-    coordinates: Joi.array().items(Joi.number()).length(2),
+    // Accept [lng, lat] or GeoJSON { type: 'Point', coordinates: [lng, lat] }
+    coordinates: Joi.alternatives().try(
+      Joi.array().items(Joi.number()).length(2),
+      Joi.object({
+        type: Joi.string().valid('Point').default('Point'),
+        coordinates: Joi.array().items(Joi.number()).length(2).required(),
+      })
+    ),
   }),
   relationshipPreferences: Joi.object({
     lookingFor: Joi.string().valid('friendship', 'dating', 'networking', 'other'),

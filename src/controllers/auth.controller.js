@@ -1,4 +1,4 @@
-const { User, UserProfile, Wallet, UserPermission } = require('../models');
+const { User, UserProfile } = require('../models');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const { success } = require('../utils/apiResponse');
@@ -65,11 +65,7 @@ const register = asyncHandler(async (req, res) => {
     isMobileVerified: false,
   });
 
-  await Promise.all([
-    UserProfile.create({ user: user._id }),
-    Wallet.create({ user: user._id, balance: 0 }),
-    UserPermission.create({ user: user._id }),
-  ]);
+  await ensureUserSideData(user._id);
 
   const tokens = await issueTokens(user, { deviceId, deviceType, fcmToken });
 

@@ -9,7 +9,11 @@ const path = require('path');
 
 const getOrCreateProfile = async (userId) => {
   let profile = await UserProfile.findOne({ user: userId });
-  if (!profile) profile = await UserProfile.create({ user: userId });
+  if (!profile) {
+    const { ensureUserSideData } = require('../services/userBootstrap.service');
+    await ensureUserSideData(userId);
+    profile = await UserProfile.findOne({ user: userId });
+  }
   return profile;
 };
 
@@ -34,12 +38,19 @@ const createOrUpdateProfile = asyncHandler(async (req, res) => {
     'hobbies',
     'occupation',
     'languages',
-    'location',
     'relationshipPreferences',
     'privacy',
   ].forEach((key) => {
     if (body[key] !== undefined) profile[key] = body[key];
   });
+
+  if (body.location !== undefined) {
+    const loc = { ...body.location };
+    if (Array.isArray(loc.coordinates) && loc.coordinates.length === 2) {
+      loc.coordinates = { type: 'Point', coordinates: loc.coordinates };
+    }
+    profile.location = loc;
+  }
 
   profile.profileCompleted = !!(profile.gender && profile.dateOfBirth && (profile.profilePhoto || req.user.fullName));
   await profile.save();
