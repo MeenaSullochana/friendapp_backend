@@ -11,8 +11,9 @@ const start = async () => {
   const server = http.createServer(app);
   const io = new Server(server, {
     cors: {
-      origin: config.allowedOrigins,
+      origin: config.corsAllowAll ? true : [...config.allowedOrigins, /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i],
       methods: ['GET', 'POST'],
+      credentials: true,
     },
   });
 

@@ -44,8 +44,11 @@ const config = {
     whatsappFrom: process.env.TWILIO_WHATSAPP_FROM || '',
   },
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
-  // Local admin and the Netlify admin are both allowed. Extra origins can be
-  // added with a comma-separated CLIENT_URL without removing the defaults.
+  // MOBILE_ORIGIN=* allows Flutter (native + web) and other mobile clients.
+  // Set to a comma list to restrict; leave * for mobile apps.
+  mobileOrigin: (process.env.MOBILE_ORIGIN || '*').trim(),
+  corsAllowAll: (process.env.MOBILE_ORIGIN || '*').trim() === '*',
+  // Local admin + Netlify admin. Extra origins via comma-separated CLIENT_URL.
   allowedOrigins: [
     ...new Set(
       [
@@ -55,6 +58,9 @@ const config = {
         'http://127.0.0.1:5174',
         'https://friend-app1.netlify.app',
         ...(process.env.CLIENT_URL || '').split(','),
+        ...((process.env.MOBILE_ORIGIN || '*') === '*'
+          ? []
+          : (process.env.MOBILE_ORIGIN || '').split(',')),
       ]
         .map((origin) => origin.trim().replace(/\/$/, ''))
         .filter(Boolean)
