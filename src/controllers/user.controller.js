@@ -111,6 +111,30 @@ const deletePhoto = asyncHandler(async (req, res) => {
   return success(res, { profile }, 'Photo deleted');
 });
 
+/** Map preference labels (men/women/male/female/...) to profile gender values. */
+const normalizePreferredGenders = (preferred = []) => {
+  const map = {
+    male: 'male',
+    men: 'male',
+    man: 'male',
+    female: 'female',
+    women: 'female',
+    woman: 'female',
+    other: 'other',
+    prefer_not_to_say: 'prefer_not_to_say',
+  };
+  const out = new Set();
+  for (const raw of preferred) {
+    const key = String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '_');
+    if (map[key]) out.add(map[key]);
+    else if (['male', 'female', 'other', 'prefer_not_to_say'].includes(key)) out.add(key);
+  }
+  return [...out];
+};
+
 const discoverUsers = asyncHandler(async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page || '1', 10));
   const limit = Math.min(50, parseInt(req.query.limit || '20', 10));
@@ -123,15 +147,30 @@ const discoverUsers = asyncHandler(async (req, res) => {
     String(b.blocker) === String(req.user._id) ? b.blocked : b.blocker
   );
 
+  const myProfile = await UserProfile.findOne({ user: req.user._id });
+  const prefs = myProfile?.relationshipPreferences || {};
+
   const filter = {
     user: { $nin: [req.user._id, ...blockedIds] },
     'privacy.allowDiscover': { $ne: false },
   };
-  if (req.query.gender) filter.gender = req.query.gender;
-  if (req.query.minAge || req.query.maxAge) {
+
+  // Explicit query wins; otherwise filter by the user's preferred genders
+  // (e.g. prefer men → only male profiles; prefer women → only female).
+  if (req.query.gender) {
+    filter.gender = req.query.gender;
+  } else {
+    const preferredGenders = normalizePreferredGenders(prefs.genders || []);
+    if (preferredGenders.length === 1) filter.gender = preferredGenders[0];
+    else if (preferredGenders.length > 1) filter.gender = { $in: preferredGenders };
+  }
+
+  const minAge = req.query.minAge ? parseInt(req.query.minAge, 10) : prefs.ageMin;
+  const maxAge = req.query.maxAge ? parseInt(req.query.maxAge, 10) : prefs.ageMax;
+  if (minAge || maxAge) {
     filter.age = {};
-    if (req.query.minAge) filter.age.$gte = parseInt(req.query.minAge, 10);
-    if (req.query.maxAge) filter.age.$lte = parseInt(req.query.maxAge, 10);
+    if (minAge) filter.age.$gte = minAge;
+    if (maxAge) filter.age.$lte = maxAge;
   }
 
   const [profiles, total] = await Promise.all([
