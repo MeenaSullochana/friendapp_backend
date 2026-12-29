@@ -21,5 +21,6 @@ const userSubscriptionSchema = new mongoose.Schema(
 
 userSubscriptionSchema.index({ user: 1, status: 1 });
 userSubscriptionSchema.index({ endDate: 1 });
+userSubscriptionSchema.index({ payment: 1 });
 
 module.exports = mongoose.model('UserSubscription', userSubscriptionSchema);

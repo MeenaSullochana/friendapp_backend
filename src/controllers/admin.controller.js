@@ -446,9 +446,15 @@ const listFriendships = asyncHandler(async (req, res) => {
 });
 
 const listPayments = asyncHandler(async (req, res) => {
-  const payments = await Payment.find()
-    .populate('user', 'fullName email')
+  const filter = {};
+  if (req.query.method === 'manual') filter.method = 'manual';
+  if (req.query.method === 'gateway') filter.method = { $ne: 'manual' };
+  if (req.query.status) filter.status = String(req.query.status);
+  const payments = await Payment.find(filter)
+    .select('-razorpaySignature')
+    .populate('user', 'fullName email mobile')
     .populate('package', 'name')
+    .populate('recordedBy', 'name')
     .sort({ createdAt: -1 })
     .limit(100);
   return success(res, { payments });
@@ -523,6 +529,9 @@ const getSettings = asyncHandler(async (req, res) => {
 });
 
 const updateSetting = asyncHandler(async (req, res) => {
+  if (req.params.key === 'payment_config') {
+    throw new AppError('Update payment settings from the Payments page', 400);
+  }
   const setting = await SystemSetting.findOneAndUpdate(
     { key: req.params.key },
     { value: req.body.value, description: req.body.description, group: req.body.group },

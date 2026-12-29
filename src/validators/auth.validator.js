@@ -86,7 +86,28 @@ const facebookAuth = Joi.object({
   ...deviceFields,
 });
 
+const mobileNumber = Joi.string()
+  .trim()
+  .pattern(/^\+?[0-9]{10,15}$/)
+  .required()
+  .messages({ 'string.pattern.base': 'mobile must be 10 to 15 digits' });
+
+const mobileSendOtp = Joi.object({
+  mobile: mobileNumber,
+});
+
+const mobileVerifyOtp = Joi.object({
+  mobile: mobileNumber,
+  otp: Joi.string()
+    .pattern(/^[0-9]{4}$/)
+    .required()
+    .messages({ 'string.pattern.base': 'otp must be 4 digits' }),
+  ...deviceFields,
+});
+
 module.exports = {
+  mobileSendOtp,
+  mobileVerifyOtp,
   register,
   login,
   sendOtp,

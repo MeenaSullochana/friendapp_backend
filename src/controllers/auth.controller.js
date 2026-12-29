@@ -223,6 +223,91 @@ const deleteAccount = asyncHandler(async (req, res) => {
   return success(res, {}, 'Account deleted successfully');
 });
 
+const MOBILE_OTP_EXPIRY_MINUTES = 5;
+const OTP_FIELDS = '+otp.code +otp.expiresAt +otp.purpose +otp.channel';
+
+const isMobileOtp = (user) =>
+  ['mobile_login', 'mobile_register'].includes(user.otp?.purpose);
+
+const assertActiveUser = (user) => {
+  if (!user.isActive || user.isBlocked) throw new AppError('Account is inactive or blocked', 403);
+};
+
+const saveMobileOtp = async (user, purpose) => {
+  const code = generateOtp(4);
+  const expiresAt = new Date(Date.now() + MOBILE_OTP_EXPIRY_MINUTES * 60 * 1000);
+  user.otp = { code, expiresAt, purpose, channel: 'manual' };
+  await user.save();
+
+  const payload = {
+    mobile: user.mobile,
+    isNewUser: purpose === 'mobile_register',
+    expiresAt,
+    expiresInSeconds: MOBILE_OTP_EXPIRY_MINUTES * 60,
+  };
+  // Manual OTP flow: return the code until an SMS provider is connected.
+  if (process.env.EXPOSE_MOBILE_OTP !== 'false') payload.otp = code;
+  return payload;
+};
+
+const mobileSendOtp = asyncHandler(async (req, res) => {
+  const mobile = normalizeMobile(req.body.mobile);
+  let user = await User.findOne({ mobile }).select(OTP_FIELDS);
+
+  if (!user) {
+    try {
+      user = await User.create({ mobile });
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+      user = await User.findOne({ mobile }).select(OTP_FIELDS);
+    }
+  }
+  assertActiveUser(user);
+
+  const isNew = !user.isMobileVerified && !(user.authProviders || []).length;
+  const payload = await saveMobileOtp(user, isNew ? 'mobile_register' : 'mobile_login');
+  return success(res, payload, 'OTP generated successfully');
+});
+
+const mobileResendOtp = asyncHandler(async (req, res) => {
+  const mobile = normalizeMobile(req.body.mobile);
+  const user = await User.findOne({ mobile }).select(OTP_FIELDS);
+  if (!user || !isMobileOtp(user)) {
+    throw new AppError('No OTP request found. Please request an OTP first.', 400);
+  }
+  assertActiveUser(user);
+
+  const payload = await saveMobileOtp(user, user.otp.purpose);
+  return success(res, payload, 'OTP resent successfully');
+});
+
+const mobileVerifyOtp = asyncHandler(async (req, res) => {
+  const mobile = normalizeMobile(req.body.mobile);
+  const { otp, deviceId, deviceType, fcmToken } = req.body;
+  const user = await User.findOne({ mobile }).select(OTP_FIELDS);
+  if (!user || !user.otp?.code || !isMobileOtp(user)) {
+    throw new AppError('OTP not found. Please request a new OTP.', 400);
+  }
+  assertActiveUser(user);
+  if (user.otp.expiresAt <= new Date()) {
+    throw new AppError('OTP expired. Please resend OTP.', 410);
+  }
+  if (user.otp.code !== otp) throw new AppError('Invalid OTP', 400);
+
+  const isNewUser = user.otp.purpose === 'mobile_register';
+  user.isMobileVerified = true;
+  user.otp = undefined;
+  addAuthProvider(user, 'mobile_otp');
+  await ensureUserSideData(user._id);
+
+  const tokens = await issueTokens(user, { deviceId, deviceType, fcmToken });
+  return success(
+    res,
+    { user: user.toSafeObject(), isNewUser, ...tokens },
+    isNewUser ? 'Registration successful' : 'Login successful'
+  );
+});
+
 const whatsappSendOtp = asyncHandler(async (req, res) => {
   const mobile = normalizeMobile(req.body.mobile);
   const { purpose, fullName } = req.body;
@@ -401,6 +486,9 @@ module.exports = {
   me,
   refreshToken,
   deleteAccount,
+  mobileSendOtp,
+  mobileVerifyOtp,
+  mobileResendOtp,
   whatsappSendOtp,
   whatsappVerifyOtp,
   googleAuth,

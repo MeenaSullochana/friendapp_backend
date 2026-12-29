@@ -16,14 +16,34 @@ const app = express();
 app.set('trust proxy', 1);
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+const isLocalOrigin = (origin) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin || '');
+
 app.use(
   cors({
-    origin: config.nodeEnv === 'production' ? [config.clientUrl] : true,
+    origin(origin, callback) {
+      // No Origin = Flutter native / Postman / server-to-server
+      if (!origin || config.corsAllowAll || isLocalOrigin(origin) || config.allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(null, false);
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
   })
 );
 app.use(morgan(config.nodeEnv === 'production' ? 'combined' : 'dev'));
-app.use(express.json({ limit: '2mb' }));
+app.use(
+  express.json({
+    limit: '2mb',
+    // Razorpay webhook signatures are computed over the raw request body.
+    verify: (req, res, buf) => {
+      if (req.originalUrl.startsWith('/api/payment/webhook')) req.rawBody = buf;
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true }));
 app.use(mongoSanitize());
 

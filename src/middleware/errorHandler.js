@@ -17,6 +17,11 @@ const errorHandler = (err, req, res, next) => {
     errors = Object.values(err.errors).map((e) => ({ field: e.path, message: e.message }));
   }
 
+  if (err.name === 'MulterError') {
+    statusCode = 400;
+    if (err.code === 'LIMIT_FILE_SIZE') message = `File must be ${config.maxFileSizeMb}MB or smaller`;
+  }
+
   if (err.code === 11000) {
     statusCode = 409;
     const field = Object.keys(err.keyPattern || {})[0] || 'field';

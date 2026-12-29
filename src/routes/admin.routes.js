@@ -1,6 +1,8 @@
 const express = require('express');
 const adminController = require('../controllers/admin.controller');
 const walletController = require('../controllers/wallet.controller');
+const paymentController = require('../controllers/payment.controller');
+const upload = require('../middleware/upload');
 const { requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -23,6 +25,12 @@ router.get('/conversations', adminController.listConversations);
 router.get('/interests', adminController.listInterests);
 router.get('/friendships', adminController.listFriendships);
 router.get('/payments', adminController.listPayments);
+router.get('/payments/config', paymentController.getAdminConfig);
+router.put('/payments/config', paymentController.updateAdminConfig);
+router.post('/payments/qr-code', upload.single('qrCode'), paymentController.uploadQrCode);
+router.get('/payments/search-user', paymentController.searchUserByMobile);
+router.post('/payments/manual', upload.single('proof'), paymentController.createManualPayment);
+router.put('/payments/manual/:id/status', paymentController.updateManualPaymentStatus);
 
 router.get('/reports', adminController.listReports);
 router.put('/reports/:id', adminController.updateReport);

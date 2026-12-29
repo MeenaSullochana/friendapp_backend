@@ -44,6 +44,28 @@ const config = {
     whatsappFrom: process.env.TWILIO_WHATSAPP_FROM || '',
   },
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  // MOBILE_ORIGIN=* allows Flutter (native + web) and other mobile clients.
+  // Set to a comma list to restrict; leave * for mobile apps.
+  mobileOrigin: (process.env.MOBILE_ORIGIN || '*').trim(),
+  corsAllowAll: (process.env.MOBILE_ORIGIN || '*').trim() === '*',
+  // Local admin + Netlify admin. Extra origins via comma-separated CLIENT_URL.
+  allowedOrigins: [
+    ...new Set(
+      [
+        'http://localhost:5173',
+        'http://localhost:5174',
+        'http://127.0.0.1:5173',
+        'http://127.0.0.1:5174',
+        'https://friend-app1.netlify.app',
+        ...(process.env.CLIENT_URL || '').split(','),
+        ...((process.env.MOBILE_ORIGIN || '*') === '*'
+          ? []
+          : (process.env.MOBILE_ORIGIN || '').split(',')),
+      ]
+        .map((origin) => origin.trim().replace(/\/$/, ''))
+        .filter(Boolean)
+    ),
+  ],
   otpExpiryMinutes: parseInt(process.env.OTP_EXPIRY_MINUTES || '10', 10),
   callRingTimeoutSeconds: parseInt(process.env.CALL_RING_TIMEOUT_SECONDS || '45', 10),
   maxFileSizeMb: parseInt(process.env.MAX_FILE_SIZE_MB || '5', 10),

@@ -51,10 +51,44 @@ const getSuggestions = asyncHandler(async (req, res) => {
   ]);
 
   const myProfile = await UserProfile.findOne({ user: req.user._id });
+  const prefs = myProfile?.relationshipPreferences || {};
+  const preferredRaw = prefs.genders || [];
+  const genderMap = {
+    male: 'male',
+    men: 'male',
+    man: 'male',
+    female: 'female',
+    women: 'female',
+    woman: 'female',
+    other: 'other',
+    prefer_not_to_say: 'prefer_not_to_say',
+  };
+  const preferredGenders = [
+    ...new Set(
+      preferredRaw
+        .map((g) =>
+          genderMap[
+            String(g || '')
+              .trim()
+              .toLowerCase()
+              .replace(/\s+/g, '_')
+          ]
+        )
+        .filter(Boolean)
+    ),
+  ];
+
   const filter = {
     user: { $nin: [...exclude] },
     'privacy.allowDiscover': { $ne: false },
   };
+  if (preferredGenders.length === 1) filter.gender = preferredGenders[0];
+  else if (preferredGenders.length > 1) filter.gender = { $in: preferredGenders };
+  if (prefs.ageMin || prefs.ageMax) {
+    filter.age = {};
+    if (prefs.ageMin) filter.age.$gte = prefs.ageMin;
+    if (prefs.ageMax) filter.age.$lte = prefs.ageMax;
+  }
   if (myProfile?.interests?.length) {
     filter.interests = { $in: myProfile.interests };
   }

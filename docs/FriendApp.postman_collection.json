@@ -151,6 +151,78 @@
       ]
     },
     {
+      "name": "00 Auth - Mobile OTP (4 digits)",
+      "item": [
+        {
+          "name": "Mobile - Send OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.otp) pm.collectionVariables.set('mobileOtp', res.data.otp);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"mobile\": \"9876500000\"\n}" },
+            "url": "{{baseUrl}}/auth/mobile/send-otp",
+            "description": "Login or register with only a mobile number. Generates a 4-digit OTP valid for 5 minutes."
+          }
+        },
+        {
+          "name": "Mobile - Resend OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.otp) pm.collectionVariables.set('mobileOtp', res.data.otp);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"mobile\": \"9876500000\"\n}" },
+            "url": "{{baseUrl}}/auth/mobile/resend-otp",
+            "description": "Replaces the previous OTP with a new 4-digit OTP valid for 5 minutes."
+          }
+        },
+        {
+          "name": "Mobile - Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data?.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', res.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', res.data.refreshToken);",
+                  "  pm.collectionVariables.set('userId', res.data.user._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"mobile\": \"9876500000\",\n  \"otp\": \"{{mobileOtp}}\"\n}" },
+            "url": "{{baseUrl}}/auth/mobile/verify-otp",
+            "description": "Returns tokens and isNewUser. Expired OTP returns 410."
+          }
+        }
+      ]
+    },
+    {
       "name": "02 Auth - WhatsApp OTP",
       "item": [
         {
@@ -570,6 +642,54 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
             "url": "{{baseUrl}}/subscriptions/my-subscription"
+          }
+        },
+        {
+          "name": "Payment Config",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/payment/config",
+            "description": "Returns config.mode. manual: show config.qrCodeAbsoluteUrl (and config.upiId). gateway: create a Razorpay order."
+          }
+        },
+        {
+          "name": "Create Razorpay Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"packageId\": \"{{packageId}}\",\n  \"purpose\": \"subscription\"\n}"
+            },
+            "url": "{{baseUrl}}/payment/create-order"
+          }
+        },
+        {
+          "name": "Verify Razorpay Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"razorpay_order_id\": \"order_xxx\",\n  \"razorpay_payment_id\": \"pay_xxx\",\n  \"razorpay_signature\": \"signature\"\n}"
+            },
+            "url": "{{baseUrl}}/payment/verify",
+            "description": "Marks the payment paid and automatically activates the package subscription."
+          }
+        },
+        {
+          "name": "Payment History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/payment/history"
           }
         },
         {
